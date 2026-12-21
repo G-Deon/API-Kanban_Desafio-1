@@ -1,8 +1,14 @@
-import { ConflictException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { User } from './schemas/user.schema';
 import { Model, mongo } from 'mongoose';
 import { CreateUserDto } from './dto/create-user.dto';
+import { isMongoId } from 'class-validator';
 
 @Injectable()
 export class UsersService {
@@ -31,5 +37,22 @@ export class UsersService {
 
       throw error;
     }
+  }
+
+  async findAll() {
+    return await this.userModel.find().exec();
+  }
+
+  async findOne(id: string) {
+    if (!isMongoId(id)) {
+      throw new BadRequestException('ID inválido.');
+    }
+
+    const user = await this.userModel.findById(id).exec();
+    if (!user) {
+      throw new NotFoundException('Usuário não encontrado.');
+    }
+
+    return user;
   }
 }
