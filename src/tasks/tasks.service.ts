@@ -11,6 +11,7 @@ import { CreateTaskDto } from './dto/create-task.dto';
 import { isMongoId } from 'class-validator';
 import { UpdateTaskDto } from './dto/update-task.dto';
 import { UpdateTaskStatusDto } from './dto/update-task-status.dto';
+import { UpdateTaskProgressDto } from './dto/update-task-progress.dto';
 
 @Injectable()
 export class TasksService {
@@ -113,6 +114,34 @@ export class TasksService {
       .findByIdAndUpdate(
         id,
         { status: updateTaskStatusDto.status },
+        {
+          runValidators: true,
+          returnDocument: 'after',
+        },
+      )
+      .populate('createdBy', 'name email avatarUrl')
+      .populate('participants', 'name email avatarUrl')
+      .exec();
+
+    if (!updatedTask) {
+      throw new NotFoundException('Tarefa não encontrada.');
+    }
+
+    return updatedTask;
+  }
+
+  async updateProgress(
+    id: string,
+    updateTaskProgressDto: UpdateTaskProgressDto,
+  ) {
+    if (!isMongoId(id)) {
+      throw new BadRequestException('ID inválido.');
+    }
+
+    const updatedTask = await this.taskModel
+      .findByIdAndUpdate(
+        id,
+        { progress: updateTaskProgressDto.progress },
         {
           runValidators: true,
           returnDocument: 'after',
