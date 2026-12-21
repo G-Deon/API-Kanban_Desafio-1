@@ -102,4 +102,16 @@ export class TasksService {
 
     return updatedTask;
   }
+
+  async remove(id: string) {
+    if (!isMongoId(id)) {
+      throw new BadRequestException('ID inválido.');
+    }
+
+    const task = await this.taskModel.findByIdAndDelete(id).exec();
+
+    if (!task) {
+      throw new NotFoundException('Tarefa não encontrada.');
+    }
+  }
 }
