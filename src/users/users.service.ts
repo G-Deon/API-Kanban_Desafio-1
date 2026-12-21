@@ -9,6 +9,7 @@ import { User } from './schemas/user.schema';
 import { Model, mongo } from 'mongoose';
 import { CreateUserDto } from './dto/create-user.dto';
 import { isMongoId } from 'class-validator';
+import { UpdateUserDto } from './dto/update-user.dto';
 
 @Injectable()
 export class UsersService {
@@ -54,5 +55,45 @@ export class UsersService {
     }
 
     return user;
+  }
+
+  async update(id: string, updateUserDto: UpdateUserDto) {
+    if (!updateUserDto || Object.keys(updateUserDto).length === 0) {
+      throw new BadRequestException(
+        'Não é possível atualizar sem fornecer dados.',
+      );
+    }
+
+    await this.findOne(id);
+
+    if (updateUserDto.email) {
+      const existingUser = await this.userModel
+        .findOne({
+          email: updateUserDto.email,
+          _id: { $ne: id },
+        })
+        .exec();
+
+      if (existingUser) {
+        throw new ConflictException('Possui outro usuário com esse e-mail.');
+      }
+    }
+
+    try {
+      const updatedUser = await this.userModel
+        .findByIdAndUpdate(id, updateUserDto, {
+          runValidators: true,
+          returnDocument: 'after',
+        })
+        .exec();
+
+      return updatedUser;
+    } catch (error) {
+      if (error instanceof mongo.MongoServerError && error.code === 11000) {
+        throw new ConflictException('Este e-mail já está em uso.');
+      }
+
+      throw error;
+    }
   }
 }
