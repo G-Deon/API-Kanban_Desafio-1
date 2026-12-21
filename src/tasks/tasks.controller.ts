@@ -1,6 +1,7 @@
-import { Body, Controller, Post, Get, Param } from '@nestjs/common';
+import { Body, Controller, Post, Get, Param, Patch } from '@nestjs/common';
 import { TasksService } from './tasks.service';
 import { CreateTaskDto } from './dto/create-task.dto';
+import { UpdateTaskDto } from './dto/update-task.dto';
 
 @Controller('tasks')
 export class TasksController {
@@ -20,5 +21,10 @@ export class TasksController {
   @Get()
   async findAll() {
     return this.taskService.findAll();
+  }
+
+  @Patch('/:id')
+  async update(@Param('id') id: string, @Body() body: UpdateTaskDto) {
+    return await this.taskService.update(id, body);
   }
 }

@@ -9,6 +9,7 @@ import { Task } from './schemas/tasks.schema';
 import { InjectModel } from '@nestjs/mongoose';
 import { CreateTaskDto } from './dto/create-task.dto';
 import { isMongoId } from 'class-validator';
+import { UpdateTaskDto } from './dto/update-task.dto';
 
 @Injectable()
 export class TasksService {
@@ -32,10 +33,10 @@ export class TasksService {
       }
     }
 
-    const startDate = new Date(createTaskDto.startAt);
-    const endDate = new Date(createTaskDto.endAt);
+    const startAt = new Date(createTaskDto.startAt);
+    const endAt = new Date(createTaskDto.endAt);
 
-    if (startDate > endDate) {
+    if (startAt > endAt) {
       throw new BadRequestException(
         'A data de término não pode ser anterior à data de início.',
       );
@@ -69,5 +70,36 @@ export class TasksService {
       .populate('createdBy', 'name email avatarUrl')
       .populate('participants', 'name email avatarUrl')
       .exec();
+  }
+
+  async update(id: string, updateTaskDto: UpdateTaskDto) {
+    if (!updateTaskDto || Object.keys(updateTaskDto).length === 0) {
+      throw new BadRequestException(
+        'Não é possível atualizar sem fornecer dados.',
+      );
+    }
+
+    const task = await this.findOne(id);
+    const startAt = new Date(updateTaskDto.startAt ?? task.startAt);
+    const endAt = new Date(updateTaskDto.endAt ?? task.endAt);
+
+    if (startAt > endAt) {
+      throw new BadRequestException(
+        'A data de término não pode ser anterior à data de início.',
+      );
+    }
+
+    const updatedTask = await this.taskModel
+      .findByIdAndUpdate(id, updateTaskDto, {
+        runValidators: true,
+        returnDocument: 'after',
+      })
+      .exec();
+
+    if (!updatedTask) {
+      throw new NotFoundException('Tarefa não encontrada.');
+    }
+
+    return updatedTask;
   }
 }
