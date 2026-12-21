@@ -21,39 +21,51 @@ export class TasksService {
     private readonly usersService: UsersService,
   ) {}
 
-  async create(createTaskDto: CreateTaskDto) {
-    await this.usersService.findOne(createTaskDto.createdBy);
-
-    if (createTaskDto.participants?.length) {
-      const participants = await this.usersService.findByIds(
-        createTaskDto.participants,
-      );
-
-      if (participants.length !== createTaskDto.participants.length) {
-        throw new NotFoundException(
-          'Um ou mais participantes não foram encontrados.',
-        );
-      }
+  private async validateParticipants(ids: string[]) {
+    if (!ids.length) {
+      return;
     }
 
-    const startAt = new Date(createTaskDto.startAt);
-    const endAt = new Date(createTaskDto.endAt);
+    const participants = await this.usersService.findByIds(ids);
 
+    if (participants.length !== ids.length) {
+      throw new NotFoundException(
+        'Um ou mais participantes não foram encontrados.',
+      );
+    }
+  }
+
+  private validateId(id: string): void {
+    if (!isMongoId(id)) {
+      throw new BadRequestException('ID inválido.');
+    }
+  }
+
+  private validateDates(startAt: Date, endAt: Date): void {
     if (startAt > endAt) {
       throw new BadRequestException(
         'A data de término não pode ser anterior à data de início.',
       );
     }
+  }
 
-    const createdTask = await this.taskModel.create(createTaskDto);
+  async create(dto: CreateTaskDto) {
+    await this.usersService.findOne(dto.createdBy);
+
+    await this.validateParticipants(dto.participants ?? []);
+
+    const startAt = new Date(dto.startAt);
+    const endAt = new Date(dto.endAt);
+
+    this.validateDates(startAt, endAt);
+
+    const createdTask = await this.taskModel.create(dto);
 
     return createdTask;
   }
 
   async findOne(id: string) {
-    if (!isMongoId(id)) {
-      throw new BadRequestException('ID inválido.');
-    }
+    this.validateId(id);
 
     const task = await this.taskModel
       .findById(id)
@@ -75,25 +87,21 @@ export class TasksService {
       .exec();
   }
 
-  async update(id: string, updateTaskDto: UpdateTaskDto) {
-    if (!updateTaskDto || Object.keys(updateTaskDto).length === 0) {
+  async update(id: string, dto: UpdateTaskDto) {
+    if (!dto || Object.keys(dto).length === 0) {
       throw new BadRequestException(
         'Não é possível atualizar sem fornecer dados.',
       );
     }
 
     const task = await this.findOne(id);
-    const startAt = new Date(updateTaskDto.startAt ?? task.startAt);
-    const endAt = new Date(updateTaskDto.endAt ?? task.endAt);
+    const startAt = new Date(dto.startAt ?? task.startAt);
+    const endAt = new Date(dto.endAt ?? task.endAt);
 
-    if (startAt > endAt) {
-      throw new BadRequestException(
-        'A data de término não pode ser anterior à data de início.',
-      );
-    }
+    this.validateDates(startAt, endAt);
 
     const updatedTask = await this.taskModel
-      .findByIdAndUpdate(id, updateTaskDto, {
+      .findByIdAndUpdate(id, dto, {
         runValidators: true,
         returnDocument: 'after',
       })
@@ -106,15 +114,13 @@ export class TasksService {
     return updatedTask;
   }
 
-  async updateStatus(id: string, updateTaskStatusDto: UpdateTaskStatusDto) {
-    if (!isMongoId(id)) {
-      throw new BadRequestException('ID inválido.');
-    }
+  async updateStatus(id: string, dto: UpdateTaskStatusDto) {
+    this.validateId(id);
 
     const updatedTask = await this.taskModel
       .findByIdAndUpdate(
         id,
-        { status: updateTaskStatusDto.status },
+        { status: dto.status },
         {
           runValidators: true,
           returnDocument: 'after',
@@ -131,18 +137,13 @@ export class TasksService {
     return updatedTask;
   }
 
-  async updateProgress(
-    id: string,
-    updateTaskProgressDto: UpdateTaskProgressDto,
-  ) {
-    if (!isMongoId(id)) {
-      throw new BadRequestException('ID inválido.');
-    }
+  async updateProgress(id: string, dto: UpdateTaskProgressDto) {
+    this.validateId(id);
 
     const updatedTask = await this.taskModel
       .findByIdAndUpdate(
         id,
-        { progress: updateTaskProgressDto.progress },
+        { progress: dto.progress },
         {
           runValidators: true,
           returnDocument: 'after',
@@ -159,30 +160,15 @@ export class TasksService {
     return updatedTask;
   }
 
-  async updateParticipants(
-    id: string,
-    updateTaskPartipantsDto: TaskParticipantsDto,
-  ) {
-    if (!isMongoId(id)) {
-      throw new BadRequestException('ID inválido.');
-    }
+  async updateParticipants(id: string, dto: TaskParticipantsDto) {
+    this.validateId(id);
 
-    if (updateTaskPartipantsDto.participants.length) {
-      const participants = await this.usersService.findByIds(
-        updateTaskPartipantsDto.participants,
-      );
-
-      if (participants.length !== updateTaskPartipantsDto.participants.length) {
-        throw new NotFoundException(
-          'Um ou mais participantes não foram encontrados.',
-        );
-      }
-    }
+    await this.validateParticipants(dto.participants);
 
     const updatedTask = await this.taskModel
       .findByIdAndUpdate(
         id,
-        { participants: updateTaskPartipantsDto.participants },
+        { participants: dto.participants },
         {
           runValidators: true,
           returnDocument: 'after',
@@ -199,25 +185,10 @@ export class TasksService {
     return updatedTask;
   }
 
-  async addParticipants(
-    id: string,
-    updateTaskPartipantsDto: TaskParticipantsDto,
-  ) {
-    if (!isMongoId(id)) {
-      throw new BadRequestException('ID inválido.');
-    }
+  async addParticipants(id: string, dto: TaskParticipantsDto) {
+    this.validateId(id);
 
-    if (updateTaskPartipantsDto.participants.length) {
-      const participants = await this.usersService.findByIds(
-        updateTaskPartipantsDto.participants,
-      );
-
-      if (participants.length !== updateTaskPartipantsDto.participants.length) {
-        throw new NotFoundException(
-          'Um ou mais participantes não foram encontrados.',
-        );
-      }
-    }
+    await this.validateParticipants(dto.participants);
 
     const updatedTask = await this.taskModel
       .findByIdAndUpdate(
@@ -225,7 +196,7 @@ export class TasksService {
         {
           $addToSet: {
             participants: {
-              $each: updateTaskPartipantsDto.participants,
+              $each: dto.participants,
             },
           },
         },
@@ -245,13 +216,8 @@ export class TasksService {
     return updatedTask;
   }
 
-  async removeParticipants(
-    id: string,
-    updateTaskPartipantsDto: TaskParticipantsDto,
-  ) {
-    if (!isMongoId(id)) {
-      throw new BadRequestException('ID inválido.');
-    }
+  async removeParticipants(id: string, dto: TaskParticipantsDto) {
+    this.validateId(id);
 
     const updatedTask = await this.taskModel
       .findByIdAndUpdate(
@@ -259,7 +225,7 @@ export class TasksService {
         {
           $pull: {
             participants: {
-              $in: updateTaskPartipantsDto.participants,
+              $in: dto.participants,
             },
           },
         },
@@ -280,9 +246,7 @@ export class TasksService {
   }
 
   async remove(id: string) {
-    if (!isMongoId(id)) {
-      throw new BadRequestException('ID inválido.');
-    }
+    this.validateId(id);
 
     const task = await this.taskModel.findByIdAndDelete(id).exec();
 
