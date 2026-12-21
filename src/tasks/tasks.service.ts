@@ -8,6 +8,7 @@ import { Model } from 'mongoose';
 import { Task } from './schemas/tasks.schema';
 import { InjectModel } from '@nestjs/mongoose';
 import { CreateTaskDto } from './dto/create-task.dto';
+import { isMongoId } from 'class-validator';
 
 @Injectable()
 export class TasksService {
@@ -43,5 +44,30 @@ export class TasksService {
     const createdTask = await this.taskModel.create(createTaskDto);
 
     return createdTask;
+  }
+
+  async findOne(id: string) {
+    if (!isMongoId(id)) {
+      throw new BadRequestException('ID inválido.');
+    }
+
+    const task = await this.taskModel
+      .findById(id)
+      .populate('createdBy', 'name email avatarUrl')
+      .populate('participants', 'name email avatarUrl')
+      .exec();
+    if (!task) {
+      throw new NotFoundException('Tarefa não encontrada.');
+    }
+
+    return task;
+  }
+
+  async findAll() {
+    return await this.taskModel
+      .find()
+      .populate('createdBy', 'name email avatarUrl')
+      .populate('participants', 'name email avatarUrl')
+      .exec();
   }
 }
