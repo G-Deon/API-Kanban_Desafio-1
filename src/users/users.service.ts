@@ -57,6 +57,14 @@ export class UsersService {
     return user;
   }
 
+  async findByIds(ids: string[]) {
+    return this.userModel
+      .find({
+        _id: { $in: ids },
+      })
+      .exec();
+  }
+
   async update(id: string, updateUserDto: UpdateUserDto) {
     if (!updateUserDto || Object.keys(updateUserDto).length === 0) {
       throw new BadRequestException(
