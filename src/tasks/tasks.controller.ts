@@ -12,6 +12,7 @@ import {
 import { TasksService } from './tasks.service';
 import { CreateTaskDto } from './dto/create-task.dto';
 import { UpdateTaskDto } from './dto/update-task.dto';
+import { UpdateTaskStatusDto } from './dto/update-task-status.dto';
 
 @Controller('tasks')
 export class TasksController {
@@ -36,6 +37,14 @@ export class TasksController {
   @Patch('/:id')
   async update(@Param('id') id: string, @Body() body: UpdateTaskDto) {
     return await this.taskService.update(id, body);
+  }
+
+  @Patch('/:id/status')
+  async updateStatus(
+    @Param('id') id: string,
+    @Body() dto: UpdateTaskStatusDto,
+  ) {
+    return await this.taskService.updateStatus(id, dto);
   }
 
   @Delete('/:id')
