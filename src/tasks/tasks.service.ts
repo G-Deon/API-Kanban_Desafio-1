@@ -12,6 +12,7 @@ import { isMongoId } from 'class-validator';
 import { UpdateTaskDto } from './dto/update-task.dto';
 import { UpdateTaskStatusDto } from './dto/update-task-status.dto';
 import { UpdateTaskProgressDto } from './dto/update-task-progress.dto';
+import { TaskParticipantsDto } from './dto/task-participants.dto';
 
 @Injectable()
 export class TasksService {
@@ -142,6 +143,126 @@ export class TasksService {
       .findByIdAndUpdate(
         id,
         { progress: updateTaskProgressDto.progress },
+        {
+          runValidators: true,
+          returnDocument: 'after',
+        },
+      )
+      .populate('createdBy', 'name email avatarUrl')
+      .populate('participants', 'name email avatarUrl')
+      .exec();
+
+    if (!updatedTask) {
+      throw new NotFoundException('Tarefa não encontrada.');
+    }
+
+    return updatedTask;
+  }
+
+  async updateParticipants(
+    id: string,
+    updateTaskPartipantsDto: TaskParticipantsDto,
+  ) {
+    if (!isMongoId(id)) {
+      throw new BadRequestException('ID inválido.');
+    }
+
+    if (updateTaskPartipantsDto.participants.length) {
+      const participants = await this.usersService.findByIds(
+        updateTaskPartipantsDto.participants,
+      );
+
+      if (participants.length !== updateTaskPartipantsDto.participants.length) {
+        throw new NotFoundException(
+          'Um ou mais participantes não foram encontrados.',
+        );
+      }
+    }
+
+    const updatedTask = await this.taskModel
+      .findByIdAndUpdate(
+        id,
+        { participants: updateTaskPartipantsDto.participants },
+        {
+          runValidators: true,
+          returnDocument: 'after',
+        },
+      )
+      .populate('createdBy', 'name email avatarUrl')
+      .populate('participants', 'name email avatarUrl')
+      .exec();
+
+    if (!updatedTask) {
+      throw new NotFoundException('Tarefa não encontrada.');
+    }
+
+    return updatedTask;
+  }
+
+  async addParticipants(
+    id: string,
+    updateTaskPartipantsDto: TaskParticipantsDto,
+  ) {
+    if (!isMongoId(id)) {
+      throw new BadRequestException('ID inválido.');
+    }
+
+    if (updateTaskPartipantsDto.participants.length) {
+      const participants = await this.usersService.findByIds(
+        updateTaskPartipantsDto.participants,
+      );
+
+      if (participants.length !== updateTaskPartipantsDto.participants.length) {
+        throw new NotFoundException(
+          'Um ou mais participantes não foram encontrados.',
+        );
+      }
+    }
+
+    const updatedTask = await this.taskModel
+      .findByIdAndUpdate(
+        id,
+        {
+          $addToSet: {
+            participants: {
+              $each: updateTaskPartipantsDto.participants,
+            },
+          },
+        },
+        {
+          runValidators: true,
+          returnDocument: 'after',
+        },
+      )
+      .populate('createdBy', 'name email avatarUrl')
+      .populate('participants', 'name email avatarUrl')
+      .exec();
+
+    if (!updatedTask) {
+      throw new NotFoundException('Tarefa não encontrada.');
+    }
+
+    return updatedTask;
+  }
+
+  async removeParticipants(
+    id: string,
+    updateTaskPartipantsDto: TaskParticipantsDto,
+  ) {
+    if (!isMongoId(id)) {
+      throw new BadRequestException('ID inválido.');
+    }
+
+    const updatedTask = await this.taskModel
+      .findByIdAndUpdate(
+        id,
+        {
+          $pull: {
+            participants: {
+              $in: updateTaskPartipantsDto.participants,
+            },
+          },
+        },
         {
           runValidators: true,
           returnDocument: 'after',

@@ -14,6 +14,7 @@ import { CreateTaskDto } from './dto/create-task.dto';
 import { UpdateTaskDto } from './dto/update-task.dto';
 import { UpdateTaskStatusDto } from './dto/update-task-status.dto';
 import { UpdateTaskProgressDto } from './dto/update-task-progress.dto';
+import { TaskParticipantsDto } from './dto/task-participants.dto';
 
 @Controller('tasks')
 export class TasksController {
@@ -23,6 +24,15 @@ export class TasksController {
   async create(@Body() createTaskDto: CreateTaskDto) {
     const task = await this.taskService.create(createTaskDto);
     return task;
+  }
+
+  @Post('/:id/participants')
+  @HttpCode(HttpStatus.OK)
+  async addParticipants(
+    @Param('id') id: string,
+    @Body() dto: TaskParticipantsDto,
+  ) {
+    return await this.taskService.addParticipants(id, dto);
   }
 
   @Get('/:id')
@@ -54,6 +64,23 @@ export class TasksController {
     @Body() dto: UpdateTaskProgressDto,
   ) {
     return await this.taskService.updateProgress(id, dto);
+  }
+
+  @Patch('/:id/participants')
+  async updateParticipants(
+    @Param('id') id: string,
+    @Body() dto: TaskParticipantsDto,
+  ) {
+    return await this.taskService.updateParticipants(id, dto);
+  }
+
+  @Delete('/:id/participants')
+  @HttpCode(HttpStatus.OK)
+  async removeParticipants(
+    @Param('id') id: string,
+    @Body() dto: TaskParticipantsDto,
+  ) {
+    return this.taskService.removeParticipants(id, dto);
   }
 
   @Delete('/:id')
