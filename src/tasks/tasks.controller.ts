@@ -21,8 +21,8 @@ export class TasksController {
   constructor(private readonly taskService: TasksService) {}
 
   @Post()
-  async create(@Body() createTaskDto: CreateTaskDto) {
-    const task = await this.taskService.create(createTaskDto);
+  async create(@Body() body: CreateTaskDto) {
+    const task = await this.taskService.create(body);
     return task;
   }
 
@@ -30,9 +30,9 @@ export class TasksController {
   @HttpCode(HttpStatus.OK)
   async addParticipants(
     @Param('id') id: string,
-    @Body() dto: TaskParticipantsDto,
+    @Body() body: TaskParticipantsDto,
   ) {
-    return await this.taskService.addParticipants(id, dto);
+    return await this.taskService.addParticipants(id, body);
   }
 
   @Get('/:id')
@@ -53,34 +53,34 @@ export class TasksController {
   @Patch('/:id/status')
   async updateStatus(
     @Param('id') id: string,
-    @Body() dto: UpdateTaskStatusDto,
+    @Body() body: UpdateTaskStatusDto,
   ) {
-    return await this.taskService.updateStatus(id, dto);
+    return await this.taskService.updateStatus(id, body);
   }
 
   @Patch('/:id/progress')
   async updateProgress(
     @Param('id') id: string,
-    @Body() dto: UpdateTaskProgressDto,
+    @Body() body: UpdateTaskProgressDto,
   ) {
-    return await this.taskService.updateProgress(id, dto);
+    return await this.taskService.updateProgress(id, body);
   }
 
   @Patch('/:id/participants')
   async updateParticipants(
     @Param('id') id: string,
-    @Body() dto: TaskParticipantsDto,
+    @Body() body: TaskParticipantsDto,
   ) {
-    return await this.taskService.updateParticipants(id, dto);
+    return await this.taskService.updateParticipants(id, body);
   }
 
   @Delete('/:id/participants')
   @HttpCode(HttpStatus.OK)
   async removeParticipants(
     @Param('id') id: string,
-    @Body() dto: TaskParticipantsDto,
+    @Body() body: TaskParticipantsDto,
   ) {
-    return this.taskService.removeParticipants(id, dto);
+    return this.taskService.removeParticipants(id, body);
   }
 
   @Delete('/:id')
