@@ -18,9 +18,17 @@ export class UsersService {
     private readonly userModel: Model<User>,
   ) {}
 
-  async create(createUserDto: CreateUserDto) {
+  private handleDuplicateError(error: unknown): never {
+    if (error instanceof mongo.MongoServerError && error.code === 11000) {
+      throw new ConflictException('Este e-mail já está em uso.');
+    }
+
+    throw error;
+  }
+
+  async create(dto: CreateUserDto) {
     const existingUser = await this.userModel
-      .findOne({ email: createUserDto.email })
+      .findOne({ email: dto.email })
       .exec();
 
     if (existingUser) {
@@ -28,15 +36,11 @@ export class UsersService {
     }
 
     try {
-      const createdUser = await this.userModel.create(createUserDto);
+      const createdUser = await this.userModel.create(dto);
 
       return createdUser;
     } catch (error) {
-      if (error instanceof mongo.MongoServerError && error.code === 11000) {
-        throw new ConflictException('Este e-mail já está em uso.');
-      }
-
-      throw error;
+      this.handleDuplicateError(error);
     }
   }
 
@@ -65,8 +69,8 @@ export class UsersService {
       .exec();
   }
 
-  async update(id: string, updateUserDto: UpdateUserDto) {
-    if (!updateUserDto || Object.keys(updateUserDto).length === 0) {
+  async update(id: string, dto: UpdateUserDto) {
+    if (!dto || Object.keys(dto).length === 0) {
       throw new BadRequestException(
         'Não é possível atualizar sem fornecer dados.',
       );
@@ -74,10 +78,10 @@ export class UsersService {
 
     await this.findOne(id);
 
-    if (updateUserDto.email) {
+    if (dto.email) {
       const existingUser = await this.userModel
         .findOne({
-          email: updateUserDto.email,
+          email: dto.email,
           _id: { $ne: id },
         })
         .exec();
@@ -89,19 +93,19 @@ export class UsersService {
 
     try {
       const updatedUser = await this.userModel
-        .findByIdAndUpdate(id, updateUserDto, {
+        .findByIdAndUpdate(id, dto, {
           runValidators: true,
           returnDocument: 'after',
         })
         .exec();
 
-      return updatedUser;
-    } catch (error) {
-      if (error instanceof mongo.MongoServerError && error.code === 11000) {
-        throw new ConflictException('Este e-mail já está em uso.');
+      if (!updatedUser) {
+        throw new NotFoundException('Usuário não encontrado.');
       }
 
-      throw error;
+      return updatedUser;
+    } catch (error) {
+      this.handleDuplicateError(error);
     }
   }
 }
