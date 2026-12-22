@@ -8,4 +8,5 @@ export class UpdateTaskDto extends PartialType(
     'progress',
     'participants',
   ] as const),
+  { skipNullProperties: false },
 ) {}

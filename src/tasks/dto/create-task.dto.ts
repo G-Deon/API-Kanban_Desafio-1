@@ -6,10 +6,10 @@ import {
   IsInt,
   IsMongoId,
   IsNotEmpty,
-  IsOptional,
   IsString,
   Max,
   Min,
+  ValidateIf,
 } from 'class-validator';
 import { TaskStatus } from '../enums/task-status.enum';
 import { TaskPriority } from '../enums/task-priority.enum';
@@ -23,7 +23,7 @@ export class CreateTaskDto {
   @IsString()
   description: string;
 
-  @IsOptional()
+  @ValidateIf((_, value) => value !== undefined)
   @IsEnum(TaskStatus)
   status?: TaskStatus;
 
@@ -31,7 +31,7 @@ export class CreateTaskDto {
   @IsEnum(TaskPriority)
   priority: TaskPriority;
 
-  @IsOptional()
+  @ValidateIf((_, value) => value !== undefined)
   @IsInt()
   @Min(0)
   @Max(100)
@@ -41,17 +41,17 @@ export class CreateTaskDto {
   @IsMongoId()
   createdBy: string;
 
-  @IsOptional()
+  @ValidateIf((_, value) => value !== undefined)
   @IsArray()
   @ArrayUnique()
   @IsMongoId({ each: true })
   participants?: string[];
 
   @IsNotEmpty()
-  @IsDateString()
+  @IsDateString({ strict: true })
   startAt: string;
 
   @IsNotEmpty()
-  @IsDateString()
+  @IsDateString({ strict: true })
   endAt: string;
 }
