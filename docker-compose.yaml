@@ -3,9 +3,25 @@ services:
     image: mongo:8.0
     container_name: kanban-mongodb
     ports:
-      - "127.0.0.1:27017:27017"
+      - '127.0.0.1:27017:27017'
     volumes:
       - mongodb_data:/data/db
+    healthcheck:
+      test: echo 'db.runCommand("ping").ok' | mongosh localhost:27017/test --quiet
+      interval: 10s
+      timeout: 10s
+      retries: 5
 
+  api:
+    build: .
+    container_name: kanban-api
+    ports:
+      - '3000:3000'
+    environment:
+      - PORT=3000
+      - MONGODB_URI=mongodb://mongodb:27017/kanban
+    depends_on:
+      mongodb:
+        condition: service_healthy
 volumes:
   mongodb_data:
